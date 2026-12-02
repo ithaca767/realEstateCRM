@@ -14728,4 +14728,22 @@ The initial Assist interface will be web-based. The underlying service architect
 
 The Activity Engine and Calendar Integration Layer are the first concrete examples of this shared-service approach. Future Assist features should consume those services rather than duplicate their logic.
 
+# December 2, 2026 - AI Engagement Summarization Reliability
 
+The summarization application limit is 100,000 characters.
+
+Permanent implementation requirements:
+
+- Validate transcript length before initializing the OpenAI client.
+- Reject oversized transcripts with a descriptive validation error.
+- Never silently truncate a transcript to satisfy the application limit.
+- Validate engagement ownership whenever an engagement ID is supplied, including requests containing draft transcript overrides.
+- Preserve exact user-level tenant isolation without administrator or owner bypass.
+- Preserve AI authorization and successful-request usage accounting.
+- Preserve existing manual-save and transcription persistence contracts.
+
+The v1.10.12 maintenance release candidate passed 19 dedicated summarization tests and the complete 202-test automated regression suite.
+
+Mocked regression coverage establishes application behavior, not live provider capacity or production response latency.
+
+No database schema changes or broader Assist architecture changes are introduced by this maintenance release.

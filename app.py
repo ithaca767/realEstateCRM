@@ -236,7 +236,18 @@ def api_ai_engagements_summarize():
                 }
             }), 400
 
-    transcript_override = (payload.get("transcript") or "").strip()
+    transcript_value = payload.get("transcript")
+
+    if transcript_value is not None and not isinstance(transcript_value, str):
+        return jsonify({
+            "ok": False,
+            "error": {
+                "code": "invalid_request",
+                "message": "Transcript must be text."
+            }
+        }), 400
+
+    transcript_override = (transcript_value or "").strip()
 
     # Must provide either engagement_id or transcript text
     if engagement_id is None and not transcript_override:
@@ -259,8 +270,8 @@ def api_ai_engagements_summarize():
         transcript_text = transcript_override
         contact_id = None
 
-        if not transcript_text:
-            # Fetch transcript from engagement with SQL-level ownership enforcement.
+        if engagement_id is not None:
+            # Validate ownership even when draft transcript text is supplied.
             cur.execute(
                 """
                 SELECT id, contact_id, transcript_raw, notes
@@ -282,9 +293,10 @@ def api_ai_engagements_summarize():
 
             contact_id = row.get("contact_id")
 
-            transcript_text = (row.get("transcript_raw") or "").strip()
             if not transcript_text:
-                transcript_text = (row.get("notes") or "").strip()
+                transcript_text = (row.get("transcript_raw") or "").strip()
+                if not transcript_text:
+                    transcript_text = (row.get("notes") or "").strip()
 
             if not transcript_text:
                 return jsonify({
@@ -297,7 +309,11 @@ def api_ai_engagements_summarize():
 
         # Call OpenAI (import inside route to avoid boot-time dependency)
         try:
-            from services.openai_client import call_summarize_model, OpenAIMissingDependencyError
+            from services.openai_client import (
+                call_summarize_model,
+                OpenAIMissingDependencyError,
+                AITranscriptTooLongError,
+            )
         except Exception:
             # Extremely defensive: if import fails for any reason, treat as unavailable
             conn.rollback()
@@ -315,6 +331,16 @@ def api_ai_engagements_summarize():
                 instruction_prompt=INSTRUCTION_PROMPT_V110,
                 user_transcript=transcript_text,
             )
+        except AITranscriptTooLongError as e:
+            conn.rollback()
+            return jsonify({
+                "ok": False,
+                "error": {
+                    "code": "transcript_too_long",
+                    "message": str(e)
+                }
+            }), 400
+
         except OpenAIMissingDependencyError:
             conn.rollback()
             return jsonify({

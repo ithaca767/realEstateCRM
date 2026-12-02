@@ -6,6 +6,13 @@ def is_ai_available() -> bool:
     # If you have a stronger internal flag in this file, use that instead.
     return bool((os.getenv("OPENAI_API_KEY") or "").strip())
 
+MAX_SUMMARIZE_TRANSCRIPT_CHARS = 100_000
+
+
+class AITranscriptTooLongError(ValueError):
+    """Transcript exceeds the supported summarization limit."""
+
+
 class OpenAIUpstreamError(RuntimeError):
     pass
 
@@ -127,14 +134,19 @@ def call_summarize_model(*, system_prompt: str, instruction_prompt: str, user_tr
     Returns raw text output; caller will parse into structured fields.
     Does not log transcript or raw response.
     """
-    cfg = get_openai_config()
-    client = _get_openai_client(cfg.api_key)
-
     transcript = (user_transcript or "").strip()
     if not transcript:
         raise ValueError("user_transcript is empty")
-    if len(transcript) > 25_000:
-        raise ValueError("user_transcript exceeds max length")
+    if len(transcript) > MAX_SUMMARIZE_TRANSCRIPT_CHARS:
+        raise AITranscriptTooLongError(
+            f"Transcript exceeds the supported limit of "
+            f"{MAX_SUMMARIZE_TRANSCRIPT_CHARS:,} characters. "
+            "Please summarize a shorter section. "
+            "Your original transcript has not been changed."
+        )
+
+    cfg = get_openai_config()
+    client = _get_openai_client(cfg.api_key)
 
     try:
         resp = client.responses.create(

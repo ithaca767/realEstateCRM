@@ -1,10 +1,11 @@
 # Ulysses CRM - Project State
 
-**Last updated:** September 23, 2026
+**Last updated:** December 2, 2026
 **Current production version:** v1.10.11
+**Local release candidate:** v1.10.12
 **Current branch:** main
 **Current checkpoint:** 0f3efd5
-**Session mode:** Buyer Showing Workflow Complete / Production Validated
+**Session mode:** AI Summarization Maintenance / Locally Validated
 
 ## Current Architecture
 
@@ -431,6 +432,37 @@ Implementation checkpoints:
 
 Listing Showing UI remains future work and should use this shared Showing architecture rather than creating a parallel system.
 
+## AI Engagement Summarization Reliability - LOCALLY VALIDATED
+
+Completed local implementation and automated validation December 2, 2026.
+
+Production summarization requests failed when transcripts exceeded the previous 25,000-character application limit.
+
+Maintenance changes:
+
+- Increased the summarization transcript limit to 100,000 characters.
+- Centralized the limit in MAX_SUMMARIZE_TRANSCRIPT_CHARS.
+- Added a dedicated AITranscriptTooLongError.
+- Oversized transcripts return HTTP 400 with a descriptive error.
+- Transcript validation precedes OpenAI client initialization.
+- Malformed non-text transcript inputs are rejected.
+- Engagement ownership is validated even when draft transcript text is supplied.
+- Foreign engagements return HTTP 404 without administrator or owner bypass.
+- Existing AI authorization and successful-request usage accounting are preserved.
+- No silent transcript truncation.
+- No database schema, AI model, subscription, or transcription upload limit changes.
+
+Local validation:
+
+- 19 dedicated AI summarization tests passing.
+- Complete automated regression suite: 202/202 passing.
+- OpenAI requests in the new regression tests are mocked.
+- Git whitespace validation passed.
+
+Release candidate: v1.10.12.
+
+Production deployment, live model performance, and production worker timeout validation remain pending.
+
 ## Active Feature Backlog
 
 Captured September 20, 2026 from the current approved feature-request list. These items are approved for planning, but inclusion here does not mean that architecture, implementation order, or release scope has been finalized.
@@ -487,6 +519,13 @@ Captured September 20, 2026 from the current approved feature-request list. Thes
 - Ulysses Assist remains architecturally approved but implementation has not begun.
 
 ## RESUME HERE
+
+AI Engagement Summarization maintenance is locally validated for v1.10.12.
+
+Complete release verification, commit, deployment, and production validation before resuming backlog enhancements.
+
+The previous production version remains v1.10.11 until deployment is verified.
+
 
 Maintenance / Stabilization queue completed September 18, 2026.
 
